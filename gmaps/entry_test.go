@@ -217,3 +217,60 @@ func Test_EntryFromJsonC(t *testing.T) {
 		fmt.Printf("%+v\n", entry)
 	}
 }
+
+func Test_AddressFormatted(t *testing.T) {
+	address := gmaps.Address{
+		Street:     "123 Yard Rd",
+		City:       "Murfreesboro",
+		State:      "TN",
+		PostalCode: "37127",
+		Country:    "US",
+	}
+
+	require.Equal(t, "123 Yard Rd, Murfreesboro, TN, 37127, US", address.Formatted())
+}
+
+func Test_CsvRowUsesFormattedCompleteAddressFallback(t *testing.T) {
+	entry := gmaps.Entry{
+		ID:       "1",
+		Title:    "Fallback Address Co",
+		Category: "contractor",
+		CompleteAddress: gmaps.Address{
+			Street:     "123 Yard Rd",
+			City:       "Murfreesboro",
+			State:      "TN",
+			PostalCode: "37127",
+			Country:    "US",
+		},
+	}
+
+	row := entry.CsvRow()
+	headers := entry.CsvHeaders()
+	byHeader := map[string]string{}
+	for index, header := range headers {
+		byHeader[header] = row[index]
+	}
+
+	require.Equal(t, "123 Yard Rd, Murfreesboro, TN, 37127, US", byHeader["address"])
+	require.Equal(t, "123 Yard Rd, Murfreesboro, TN, 37127, US", byHeader["complete_address"])
+}
+
+func Test_CsvRowDoesNotEmitStructuredAddressJSONWhenEmpty(t *testing.T) {
+	entry := gmaps.Entry{
+		ID:       "2",
+		Title:    "No Address Co",
+		Category: "contractor",
+	}
+
+	row := entry.CsvRow()
+	headers := entry.CsvHeaders()
+	byHeader := map[string]string{}
+	for index, header := range headers {
+		byHeader[header] = row[index]
+	}
+
+	require.Empty(t, byHeader["address"])
+	require.Empty(t, byHeader["complete_address"])
+	require.NotContains(t, byHeader["address"], `{"borough":`)
+	require.NotContains(t, byHeader["complete_address"], `{"borough":`)
+}

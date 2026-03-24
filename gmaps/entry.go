@@ -97,6 +97,18 @@ type Entry struct {
 	Emails              []string               `json:"emails"`
 }
 
+func (a Address) Formatted() string {
+	parts := make([]string, 0, 6)
+	for _, part := range []string{a.Street, a.Borough, a.City, a.State, a.PostalCode, a.Country} {
+		trimmed := strings.TrimSpace(part)
+		if trimmed == "" {
+			continue
+		}
+		parts = append(parts, trimmed)
+	}
+	return strings.Join(parts, ", ")
+}
+
 func (e *Entry) haversineDistance(lat, lon float64) float64 {
 	const R = 6371e3 // earth radius in meters
 
@@ -196,12 +208,18 @@ func (e *Entry) CsvHeaders() []string {
 }
 
 func (e *Entry) CsvRow() []string {
+	completeAddress := e.CompleteAddress.Formatted()
+	address := strings.TrimSpace(e.Address)
+	if address == "" {
+		address = completeAddress
+	}
+
 	return []string{
 		e.ID,
 		e.Link,
 		e.Title,
 		e.Category,
-		e.Address,
+		address,
 		stringify(e.OpenHours),
 		stringify(e.PopularTimes),
 		e.WebSite,
@@ -226,7 +244,7 @@ func (e *Entry) CsvRow() []string {
 		stringify(e.OrderOnline),
 		stringify(e.Menu),
 		stringify(e.Owner),
-		stringify(e.CompleteAddress),
+		completeAddress,
 		stringify(e.About),
 		stringify(e.UserReviews),
 		stringify(e.UserReviewsExtended),
